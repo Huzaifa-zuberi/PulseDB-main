@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pulsedb-postgres
+    environment:
+      POSTGRES_DB: pulsedb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: huzaifa
+    ports:
+      - "5432:5432"
+    volumes:
+      - pulsedb_data:/var/lib/postgresql/data
+      - ./database/project.sql:/docker-entrypoint-initdb.d/01-project.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pulsedb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pulsedb_data:

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulseDB — Music Streaming Platform</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta name="api-base" content="{{ api_base }}">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>PulseDB</h1>
+      <p>Music Streaming Platform — PostgreSQL Web Dashboard</p>
+    </div>
+    <div class="db-status" id="db-status">
+      <span class="status-dot yellow"></span><span id="db-status-text">Connecting…</span>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button class="active" data-panel="browse">Browse Library</button>
+    <button data-panel="trending">Trending &amp; Analytics</button>
+    <button data-panel="simulator">User Activity Simulator</button>
+    <button data-panel="users">Manage Users</button>
+    <button data-panel="artists">Manage Artists</button>
+  </nav>
+
+  <!-- ─── PANEL 1 : Browse Library ─── -->
+  <div id="panel-browse" class="panel active">
+    <div class="status-bar">
+      <span id="lib-status"></span>
+      <input type="search" id="lib-search" class="search-input" placeholder="Search title, artist or genre…">
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Song Title</th><th>Artist</th><th>Genre</th></tr></thead>
+      <tbody id="library-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- ─── PANEL 2 : Trending & Analytics ─── -->
+  <div id="panel-trending" class="panel">
+    <div class="status-bar"><span id="trend-status"></span></div>
+    <div class="grid-2">
+      <div>
+        <h3>Top 5 Trending Songs</h3>
+        <ul class="rank-list" id="trending-list"></ul>
+      </div>
+      <div>
+        <h3>Top Fans (3+ Streams)</h3>
+        <ul class="rank-list" id="fans-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── PANEL 3 : Simulator ─── -->
+  <div id="panel-simulator" class="panel">
+    <div class="status-bar"><span id="sim-status"></span></div>
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <label for="sim-user">User</label>
+          <select id="sim-user"></select>
+        </div>
+        <div class="form-group">
+          <label for="sim-song">Song</label>
+          <select id="sim-song"></select>
+        </div>
+        <div class="form-group">
+          <label for="sim-device">Device Type</label>
+          <select id="sim-device">
+            <option value="Mobile">Mobile</option>
+            <option value="Desktop">Desktop</option>
+            <option value="Tablet">Tablet</option>
+            <option value="Web">Web</option>
+          </select>
+        </div>
+        <button class="btn" id="sim-btn">Record Stream</button>
+        <div class="toast" id="sim-toast"></div>
+        <div class="small-note">Inserts a row into <code>stream_history</code> via the REST API.</div>
+      </div>
+      <div>
+        <h3>Recent Activity Log</h3>
+        <ul class="rank-list" id="activity-log">
+          <li style="color:#999;font-size:0.8rem">No streams recorded this session.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── PANEL 4 : Manage Users ─── -->
+  <div id="panel-users" class="panel">
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      <div style="flex:2;min-width:300px">
+        <h3>All Users</h3>
+        <div class="status-bar"><span id="users-status"></span></div>
+        <table>
+          <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Country</th><th>Plan</th><th></th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+      <div style="flex:1;min-width:260px">
+        <h3 id="user-form-title">Add User</h3>
+        <div class="form-group">
+          <label for="user-username">Username</label>
+          <input id="user-username" placeholder="e.g. jawwad_k">
+        </div>
+        <div class="form-group">
+          <label for="user-email">Email</label>
+          <input id="user-email" type="email" placeholder="jawwad@mail.com">
+        </div>
+        <div class="form-group">
+          <label for="user-country">Country</label>
+          <input id="user-country" placeholder="Pakistan">
+        </div>
+        <div class="form-group">
+          <label for="user-plan">Plan</label>
+          <select id="user-plan">
+            <option value="Free">Free</option>
+            <option value="Premium">Premium</option>
+          </select>
+        </div>
+        <button class="btn" id="user-save-btn">Add User</button>
+        <button class="btn" id="user-cancel-btn" style="display:none;background:#888;margin-left:8px" onclick="cancelEditUser()">Cancel</button>
+        <div class="toast" id="user-toast"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── PANEL 5 : Manage Artists ─── -->
+  <div id="panel-artists" class="panel">
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      <div style="flex:2;min-width:300px">
+        <h3>All Artists</h3>
+        <div class="status-bar"><span id="artists-status"></span></div>
+        <table>
+          <thead><tr><th>ID</th><th>Stage Name</th><th>Genre</th><th>Country</th><th>Listeners</th><th></th></tr></thead>
+          <tbody id="artists-tbody"></tbody>
+        </table>
+      </div>
+      <div style="flex:1;min-width:260px">
+        <h3 id="artist-form-title">Add Artist</h3>
+        <div class="form-group">
+          <label for="artist-name">Stage Name</label>
+          <input id="artist-name" placeholder="e.g. New Artist">
+        </div>
+        <div class="form-group">
+          <label for="artist-genre">Genre</label>
+          <input id="artist-genre" placeholder="Pop, Rock, etc.">
+        </div>
+        <div class="form-group">
+          <label for="artist-country">Country</label>
+          <input id="artist-country" placeholder="Pakistan">
+        </div>
+        <div class="form-group">
+          <label for="artist-listeners">Monthly Listeners</label>
+          <input id="artist-listeners" type="number" value="0" min="0">
+        </div>
+        <button class="btn" id="artist-save-btn">Add Artist</button>
+        <button class="btn" id="artist-cancel-btn" style="display:none;background:#888;margin-left:8px" onclick="cancelEditArtist()">Cancel</button>
+        <div class="toast" id="artist-toast"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    PulseDB &nbsp;•&nbsp; CMC331 Database Management Systems &nbsp;•&nbsp; PostgreSQL 16 &nbsp;•&nbsp; Flask REST API + Browser Dashboard
+  </footer>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

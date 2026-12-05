@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PulseDB — Logical Schema Definition</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fff;padding:26px 30px;width:1340px}
+  h1{font-size:19px;color:#1a1a2e;font-weight:700;margin-bottom:2px}
+  .sub{font-size:11.5px;color:#7a8296;margin-bottom:18px}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  thead th{background:#1a1a2e;color:#fff;font-weight:600;text-align:left;padding:7px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  tbody td{padding:6px 10px;border-bottom:1px solid #eceff4;color:#33384a}
+  tbody tr:nth-child(even) td{background:#fafbfc}
+  .tbl{font-weight:700;color:#1a1a2e;font-family:'Cascadia Code',Consolas,monospace}
+  .mono{font-family:'Cascadia Code',Consolas,monospace;font-size:11px;color:#4338ca}
+  .rule{font-size:10.5px;color:#7a8296}
+  .pk{color:#b45309;font-weight:700}
+  .fk{color:#b45309;font-weight:700}
+  .u{color:#4338ca;font-weight:700}
+  .tt{color:#64748b;font-style:italic}
+  .idx{color:#0f766e;font-weight:700}
+  .cap{font-size:10.5px;color:#94a3b8;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>PulseDB — Logical Schema Definition</h1>
+<div class="sub">PostgreSQL 16 DDL — primary keys, foreign keys, CHECK / UNIQUE / DEFAULT constraints and supporting indexes</div>
+
+<table>
+<thead>
+<tr><th style="width:118px">Table</th><th style="width:132px">Column</th><th style="width:104px">Type</th><th style="width:200px">Constraint</th><th>Rule</th></tr>
+</thead>
+<tbody>
+<tr><td class="tbl" rowspan="6">users</td><td class="mono">user_id</td><td class="mono">INTEGER</td><td class="pk">PRIMARY KEY</td><td class="rule">IDENTITY, generated always</td></tr>
+<tr><td class="mono">username</td><td class="mono">VARCHAR(50)</td><td class="u">UNIQUE NOT NULL</td><td class="rule">no duplicate handles</td></tr>
+<tr><td class="mono">email</td><td class="mono">VARCHAR(100)</td><td class="u">UNIQUE NOT NULL</td><td class="rule">one account per mailbox</td></tr>
+<tr><td class="mono">country</td><td class="mono">VARCHAR(50)</td><td class="tt">NOT NULL</td><td class="rule">geographic segmentation</td></tr>
+<tr><td class="mono">plan_type</td><td class="mono">VARCHAR(10)</td><td class="pk">CHECK NOT NULL DEFAULT 'Free'</td><td class="rule">CHECK (plan_type IN ('Free','Premium'))</td></tr>
+<tr><td class="mono">join_date</td><td class="mono">DATE</td><td class="tt">NOT NULL DEFAULT</td><td class="rule">DEFAULT CURRENT_DATE</td></tr>
+
+<tr><td class="tbl" rowspan="5">artists</td><td class="mono">artist_id</td><td class="mono">INTEGER</td><td class="pk">PRIMARY KEY</td><td class="rule">IDENTITY</td></tr>
+<tr><td class="mono">stage_name</td><td class="mono">VARCHAR(80)</td><td class="tt">NOT NULL</td><td class="rule">artist display name</td></tr>
+<tr><td class="mono">genre</td><td class="mono">VARCHAR(40)</td><td class="tt">NOT NULL</td><td class="rule">drives genre analytics</td></tr>
+<tr><td class="mono">country</td><td class="mono">VARCHAR(50)</td><td class="tt">NOT NULL</td><td class="rule">artist origin</td></tr>
+<tr><td class="mono">monthly_listeners</td><td class="mono">INTEGER</td><td class="pk">CHECK NOT NULL DEFAULT 0</td><td class="rule">CHECK (monthly_listeners &ge; 0)</td></tr>
+
+<tr><td class="tbl" rowspan="7">songs</td><td class="mono">song_id</td><td class="mono">INTEGER</td><td class="pk">PRIMARY KEY</td><td class="rule">IDENTITY</td></tr>
+<tr><td class="mono">title</td><td class="mono">VARCHAR(100)</td><td class="tt">NOT NULL</td><td class="rule">track name</td></tr>
+<tr><td class="mono">artist_id</td><td class="mono">INTEGER</td><td class="fk">FOREIGN KEY</td><td class="rule">REFERENCES artists(artist_id) ON DELETE RESTRICT</td></tr>
+<tr><td class="mono">album</td><td class="mono">VARCHAR(80)</td><td class="tt">NULL</td><td class="rule">optional release album</td></tr>
+<tr><td class="mono">duration</td><td class="mono">INTEGER</td><td class="pk">CHECK NOT NULL</td><td class="rule">CHECK (duration &gt; 0) — seconds</td></tr>
+<tr><td class="mono">release_date</td><td class="mono">DATE</td><td class="tt">NULL</td><td class="rule">optional release date</td></tr>
+<tr><td class="mono">language</td><td class="mono">VARCHAR(30)</td><td class="tt">NOT NULL DEFAULT</td><td class="rule">DEFAULT 'English'</td></tr>
+
+<tr><td class="tbl" rowspan="5">playlists</td><td class="mono">playlist_id</td><td class="mono">INTEGER</td><td class="pk">PRIMARY KEY</td><td class="rule">IDENTITY</td></tr>
+<tr><td class="mono">user_id</td><td class="mono">INTEGER</td><td class="fk">FOREIGN KEY</td><td class="rule">REFERENCES users(user_id) ON DELETE CASCADE</td></tr>
+<tr><td class="mono">playlist_name</td><td class="mono">VARCHAR(80)</td><td class="tt">NOT NULL</td><td class="rule">curated collection title</td></tr>
+<tr><td class="mono">is_public</td><td class="mono">BOOLEAN</td><td class="tt">NOT NULL DEFAULT</td><td class="rule">DEFAULT TRUE — drives vw_public_playlists</td></tr>
+<tr><td class="mono">created_date</td><td class="mono">DATE</td><td class="tt">NOT NULL DEFAULT</td><td class="rule">DEFAULT CURRENT_DATE</td></tr>
+
+<tr><td class="tbl" rowspan="5">stream_history</td><td class="mono">stream_id</td><td class="mono">INTEGER</td><td class="pk">PRIMARY KEY</td><td class="rule">IDENTITY — high volume transaction log</td></tr>
+<tr><td class="mono">user_id</td><td class="mono">INTEGER</td><td class="fk">FOREIGN KEY</td><td class="rule">REFERENCES users(user_id) ON DELETE CASCADE</td></tr>
+<tr><td class="mono">song_id</td><td class="mono">INTEGER</td><td class="fk">FOREIGN KEY</td><td class="rule">REFERENCES songs(song_id) ON DELETE CASCADE</td></tr>
+<tr><td class="mono">streamed_at</td><td class="mono">TIMESTAMP</td><td class="tt">NOT NULL DEFAULT</td><td class="rule">DEFAULT CURRENT_TIMESTAMP</td></tr>
+<tr><td class="mono">device_type</td><td class="mono">VARCHAR(15)</td><td class="pk">CHECK NOT NULL</td><td class="rule">CHECK IN ('Mobile','Desktop','Tablet','Web')</td></tr>
+</tbody>
+</table>
+
+<div class="cap">Supporting indexes: idx_songs_artist, idx_playlists_user, idx_stream_user, idx_stream_song, idx_stream_streamed_at &nbsp;•&nbsp; Reusable views: vw_trending_songs, vw_artist_dashboard, vw_public_playlists</div>
+</body>
+</html>
